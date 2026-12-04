@@ -1,0 +1,214 @@
+<!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>STEM — Роботизований склад</title><style>
+:root{font-family:system-ui,Arial,sans-serif;color:#142e48;background:#f1f6fc}*{box-sizing:border-box}body{margin:0;padding:18px}.wrap{max-width:1250px;margin:auto}h1{font-size:clamp(23px,3vw,36px);margin:0 0 5px}.sub{color:#48627d;margin:0 0 18px}.layout{display:grid;grid-template-columns:310px 1fr;gap:14px}.card{background:white;border:1px solid #d3e1ef;border-radius:15px;padding:16px;box-shadow:0 2px 10px #17385d0c}.stack{display:grid;gap:12px}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}button{border:0;background:#0678b8;color:white;padding:11px 14px;border-radius:9px;font-weight:700;cursor:pointer}button.secondary{background:#e9f1f8;color:#12476b;border:1px solid #bfd3e4}button.active{background:#e3a126;color:#152a42}button:disabled{opacity:.5;cursor:not-allowed}select,input{width:100%;border:1px solid #b6cbdc;border-radius:8px;padding:9px;font-size:15px;background:white}label{font-size:13px;font-weight:650;display:block;margin:8px 0 4px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}.info{background:#eaf4fc;border-radius:10px;padding:11px;margin:10px 0}.muted{font-size:13px;color:#557086}.score{font-size:24px;font-weight:800}.map{width:100%;height:auto;display:block;touch-action:manipulation;background:#f9fcff;border-radius:10px}.map .tile{cursor:pointer}.map .tile:hover{stroke:#1176b8;stroke-width:3}.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px}.statgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:#f0f6fb;padding:10px;border-radius:9px;text-align:center}.stat b{display:block;font-size:20px}.journal{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.journal .item{border:1px solid #d1e1ef;padding:11px;border-radius:9px;background:#f7fbff}.message{background:#f0f6fb;border-left:4px solid #1179b4;border-radius:7px;padding:12px;min-height:50px}.message.bad{border-color:#d9534f;background:#fff1f1}.message.good{border-color:#24966a;background:#edfaf3}.mode{font-weight:700;color:#085c95}.footer{margin-top:15px;font-size:12px;color:#526b7f}@media(max-width:850px){.layout{grid-template-columns:1fr}.journal{grid-template-columns:repeat(2,1fr)}}@media(max-width:500px){body{padding:8px}.card{padding:10px}.statgrid{grid-template-columns:repeat(3,1fr)}button{padding:10px}}
+</style></head><body><main class="wrap"><h1>🏭 Роботизований склад</h1><p class="sub">STEM · 8 клас НУШ · Програма задає пункт доставки · учень прокладає маршрут</p><div class="layout"><aside class="card"><h2>📦 Умови перевезення</h2><div id="task" class="info"></div><label for="machine">Оберіть навантажувач самостійно</label><select id="machine"></select><p id="machineInfo" class="muted"></p><div class="fields"><div><label for="mass">Маса, кг</label><input id="mass" type="number" min="1"></div><div><label for="lift">Висота підйому, м</label><input id="lift" type="number" min="0" step="0.1"></div><div><label for="width">Ширина вантажу, м</label><input id="width" type="number" min="0.1" step="0.1"></div><div><label for="length">Довжина вантажу, м</label><input id="length" type="number" min="0.1" step="0.1"></div><div><label for="height">Висота вантажу, м</label><input id="height" type="number" min="0.1" step="0.1"></div></div><div class="info">Невдалих перевірок: <b id="fails">0</b><br>За правильну доставку — до 2 балів; за раціональність маршруту — до 1 бала.<br>Можна отримати: <span class="score" id="points">3,0</span> бала</div><button id="next" class="secondary">Наступне дослідження</button></aside><section class="card stack"><div><h2>🗺️ Карта складу</h2><p class="muted">Кожна клітинка відповідає 0,5 м. Самостійно визначте придатні проходи за габаритами навантажувача й вантажу. Перевіряється весь контур техніки, а не лише лінія маршруту. Вибирайте точки в одному рядку або стовпчику — проміжні клітинки заповнюються автоматично. Фіолетові балки обмежують висоту проїзду. По периметру додано додаткові клітинки. Кожне завдання попередньо перевіряється програмою на існування прохідного маршруту для відповідної техніки. Раціональність оцінюється за найкоротшим безпечним маршрутом для обраного навантажувача: до 10% довше — 1 бал; до 25% — 0,5 бала; понад 25% — 0 балів.</p></div><div class="row"><button id="route" class="secondary">✏️ Почати прокладання</button><span id="mode" class="mode">Режим: прокладання маршруту</span></div><svg id="map" class="map" viewBox="0 0 1280 896" aria-label="Карта складу з клітинками, стелажами, стартом і пунктом доставки"></svg><div class="legend"><span>🟡 Старт</span><span>🟢 Пункт доставки</span><span>🟢 Прокладений маршрут</span><span>🟠 Пунктир — оптимальний маршрут</span><span>⬛ Стелаж</span><span>🟣 Балка — обмеження висоти</span></div><div class="row"><button id="undo" class="secondary">↶ Скасувати відрізок</button><button id="reset" class="secondary">Очистити маршрут</button><button id="optimal" class="secondary">Показати оптимальний маршрут</button><button id="submit">✓ Завершити доставку</button></div><div id="optimalInfo" class="muted" role="status"></div><div class="statgrid"><div class="stat">Відстань<b id="distance">0 м</b></div><div class="stat">Повороти<b id="turns">0</b></div><div class="stat">Ширина техніки з вантажем<b id="minWidth">—</b></div></div><div id="message" class="message" role="status">Пункт доставки автоматично позначено зеленим. Прокладіть маршрут від жовтого старту.</div></section></div><section class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h2>📒 Журнал досліджень</h2><strong id="total" class="score">0 / 12</strong></div><div id="journal" class="journal"></div><div class="row" style="margin-top:12px"><button id="grade">Отримати оцінку</button><button id="clear" class="secondary">Почати заново</button></div><div id="result" class="info">Виконайте чотири дослідження.</div></section><p class="footer">Навчальна модель. У реальних умовах додатково враховують радіус повороту, центр мас, стійкість вантажу, стан покриття та інструкції з безпеки. Для повороту використовується спрощений габаритний конверт розвороту. Штраф застосовується тільки після натискання «Завершити доставку».</p></main><script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg',W=80,H=56,S=16;
+const key=p=>p.join(','),same=(a,b)=>!!a&&!!b&&a[0]===b[0]&&a[1]===b[1];
+const walls=new Set(),beams=new Map();
+const fill=(x1,y1,x2,y2)=>{for(let y=y1*4;y<(y2+1)*4;y++)for(let x=x1*4;x<(x2+1)*4;x++)walls.add(`${x+4},${y+4}`)};
+fill(3,2,5,4);fill(3,6,5,9);fill(8,1,9,3);fill(8,5,9,8);fill(12,2,14,5);fill(12,7,14,9);fill(16,3,16,7);fill(1,4,1,6);fill(6,10,8,10);fill(10,10,12,10);
+const aisle=(x,y)=>{x=Math.floor((x-4)/4);y=Math.floor((y-4)/4);return y===0||y===11?4.4:y===5||y===9?3.8:x===0||x===17?4.2:[2,6,7,10,11,15].includes(x)?2.8:[1,4,8].includes(y)?2.2:3.4};
+// Балки встановлено над проходами. Підпис на карті показує максимальну висоту проїзду.
+const beamDefs=[{x:6,y:1,h:1.8},{x:10,y:4,h:2.2},{x:15,y:6,h:2.5},{x:6,y:9,h:3.0},{x:11,y:0,h:2.0},{x:2,y:7,h:2.4},{x:15,y:10,h:1.6},{x:10,y:9,h:2.8}];
+for(const b of beamDefs){for(let yy=b.y*4;yy<b.y*4+4;yy++)for(let xx=b.x*4;xx<b.x*4+4;xx++)if(!walls.has(`${xx+4},${yy+4}`))beams.set(`${xx+4},${yy+4}`,b.h)}
+const machines=[{name:'Малий робот AMR',cap:400,need:1.5,lift:.5,w:.8,bodyL:1.0,maxW:1.1,maxL:1.3,maxH:1,base:.15},{name:'Електроштабелер',cap:1200,need:2.4,lift:4,w:1,bodyL:1.5,maxW:1.5,maxL:1.8,maxH:2.5,base:.35},{name:'Електронавантажувач',cap:2000,need:3.2,lift:3.5,w:1.2,bodyL:1.8,maxW:1.8,maxL:2.2,maxH:2.7,base:.45},{name:'Вузькопрохідний робот',cap:850,need:1.8,lift:2.5,w:.85,bodyL:1.25,maxW:1.25,maxL:1.5,maxH:2,base:.25}];
+const tasks=[
+ {mass:650,width:1.1,length:1.2,height:1.4,lift:1.5},
+ {kind:"inner",mass:300,width:.7,length:.9,height:.8,lift:.4},
+ {kind:"innerFinish",mass:1000,width:1.3,length:1.6,height:1.7,lift:2.8},
+ {mass:780,width:1,length:1.3,height:1.6,lift:2}
+];
+let current=0,path=[],waypoints=[],destination=null,attempts=[0,0,0,0],done=[false,false,false,false],earned=[0,0,0,0];
+{let o=document.createElement('option');o.value='';o.textContent='— Оберіть навантажувач —';o.disabled=true;$('machine').append(o)}
+machines.forEach((m,i)=>{let o=document.createElement('option');o.value=i;o.textContent=m.name;$('machine').append(o)});
+const machine=()=>$('machine').value===''?null:machines[+$('machine').value],cargo=()=>Object.fromEntries(['mass','width','length','height','lift'].map(k=>[k,+$(k).value]));
+const minAisle=(m,c)=>Math.max(m.need,m.w,c.width+.2);
+const cellOK=(p,m,c)=>p[0]>=0&&p[0]<W&&p[1]>=0&&p[1]<H&&!walls.has(key(p))&&(!beams.has(key(p))||c.height+m.base<=beams.get(key(p))+1e-8);
+// Перевірка повного габаритного контуру навантажувача разом із вантажем.
+// Клітинка = 0,5 м; центр машини рухається через центри клітинок.
+// Під час повороту потрібен додатковий простір для розвороту.
+const METERS_PER_CELL=.5,SAFE_GAP=.10;
+function footprintAt(p,m,c,axis,turn=false){
+ const width=Math.max(m.w,c.width)+2*SAFE_GAP;
+ const length=Math.max(m.bodyL,c.length)+2*SAFE_GAP;
+ const halfX=(turn?Math.hypot(width,length):axis==='x'?length:width)/2;
+ const halfY=(turn?Math.hypot(width,length):axis==='x'?width:length)/2;
+ const x=(p[0]+.5)*METERS_PER_CELL,y=(p[1]+.5)*METERS_PER_CELL;
+ const x0=x-halfX,x1=x+halfX,y0=y-halfY,y1=y+halfY;
+ if(x0<0||y0<0||x1>W*METERS_PER_CELL||y1>H*METERS_PER_CELL)return {type:'edge',p};
+ const minX=Math.max(0,Math.floor(x0/METERS_PER_CELL)),maxX=Math.min(W-1,Math.ceil(x1/METERS_PER_CELL)-1);
+ const minY=Math.max(0,Math.floor(y0/METERS_PER_CELL)),maxY=Math.min(H-1,Math.ceil(y1/METERS_PER_CELL)-1);
+ for(let yy=minY;yy<=maxY;yy++)for(let xx=minX;xx<=maxX;xx++){
+   const k=`${xx},${yy}`;
+   if(walls.has(k))return {type:'shelf',p:[xx,yy]};
+   if(beams.has(k)&&c.height+m.base>beams.get(k)+1e-8)return {type:'beam',p:[xx,yy],limit:beams.get(k)};
+ }
+ return null;
+}
+function routeFootprintError(m,c){
+ if(!path.length)return null;
+ for(let i=0;i<path.length;i++){
+   const prev=path[i-1],next=path[i+1],p=path[i];
+   const axis=next?(next[0]!==p[0]?'x':'y'):prev?(prev[0]!==p[0]?'x':'y'):'x';
+   const turning=!!(prev&&next&&(prev[0]!==p[0])!==(next[0]!==p[0]));
+   const error=footprintAt(p,m,c,axis,turning);
+   if(error)return error;
+ }
+ return null;
+}
+
+// Побудова гарантовано розв'язуваних ситуацій: той самий геометричний тест
+// застосовується і під час генерації, і під час перевірки маршруту учня.
+function taskMachine(t){return machines.find(m=>t.mass<=m.cap&&t.width<=m.maxW&&t.length<=m.maxL&&t.height<=m.maxH&&t.lift<=m.lift)}
+function findSolution(t,seed){
+ const inner=p=>p[0]>=16&&p[0]<64&&p[1]>=12&&p[1]<44;
+ const between=p=>[[1,0],[0,1]].some(([dx,dy])=>[-1,1].every(sign=>Array.from({length:8},(_,i)=>i+1).some(n=>walls.has(key([p[0]+sign*n*dx,p[1]+sign*n*dy])))));
+ const m=taskMachine(t);if(!m)return null;
+ const size=W*H, okX=new Uint8Array(size),okY=new Uint8Array(size),okT=new Uint8Array(size);
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const id=y*W+x,p=[x,y];
+  if(walls.has(key(p)))continue;
+  okX[id]=!footprintAt(p,m,t,'x');okY[id]=!footprintAt(p,m,t,'y');okT[id]=!footprintAt(p,m,t,'x',true);
+ }
+ const directions=[[1,0,0],[-1,0,0],[0,1,1],[0,-1,1]];
+ // Орієнтація 0 — горизонтальна, 1 — вертикальна.
+ function bfs(start){
+  const dist=new Int32Array(size*2).fill(-1),parent=new Int32Array(size*2).fill(-1),queue=new Int32Array(size*2);
+  let head=0,tail=0;
+  for(let axis=0;axis<2;axis++){let id=start*2+axis;if((axis?okY:okX)[start]){dist[id]=0;queue[tail++]=id}}
+  while(head<tail){let state=queue[head++],id=state>>1,axis=state&1,x=id%W,y=(id/W)|0;
+   for(let [dx,dy,a] of directions){if(a!==axis)continue;let nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;let nid=ny*W+nx,ns=nid*2+axis;if(dist[ns]>=0||!(axis?okY:okX)[nid])continue;dist[ns]=dist[state]+1;parent[ns]=state;queue[tail++]=ns}
+   if(okT[id]){let ns=id*2+(1-axis);if(dist[ns]<0&&(axis?okX:okY)[id]){dist[ns]=dist[state];parent[ns]=state;queue[tail++]=ns}}
+  }
+  return {dist,parent};
+ }
+ // Обираємо старт серед просторих ділянок, потім далекий досяжний фініш.
+ const candidates=[];for(let y=5;y<H-5;y+=3)for(let x=5;x<W-5;x+=3){let id=y*W+x;if(okT[id]&&okX[id]&&okY[id]&& (t.kind!=="inner"||(inner([x,y])&&between([x,y]))))candidates.push(id)}
+ if(!candidates.length)return null;
+
+ for(let j=0;j<Math.min(16,candidates.length);j++){
+  const start=candidates[(seed*47+j*19)%candidates.length],r=bfs(start);
+  let best=-1,bestDist=-1;
+  for(let id=0;id<size;id++){
+   if(!okT[id]||(t.kind==='innerFinish'&&(!inner([id%W,(id/W)|0])||!between([id%W,(id/W)|0]))))continue;
+   for(let a=0;a<2;a++){let d=r.dist[id*2+a];if(d>bestDist){bestDist=d;best=id*2+a}}
+  }
+  if(bestDist<18)continue;
+  const states=[],seen=new Set();let st=best;
+  while(st>=0&&!seen.has(st)){seen.add(st);states.push(st);st=r.parent[st]}
+  states.reverse();const points=[];
+  for(let state of states){let id=state>>1,p=[id%W,(id/W)|0];if(!points.length||!same(points.at(-1),p))points.push(p)}
+  // Перевіряємо знайдений шлях ТОЧНО тим самим алгоритмом, що й відповідь учня.
+  const previous=path;path=points;let error=routeFootprintError(m,t);path=previous;
+  if(error)continue;
+  return {start:[start%W,(start/W)|0],destination:[(best>>1)%W,((best>>1)/W)|0],solution:points};
+ }
+ return null;
+}
+function randomSeed(){
+  try {const v=new Uint32Array(1);crypto.getRandomValues(v);return v[0];}
+  catch(e){return Math.floor(Math.random()*4294967295);}
+}
+function prepareTasks(){
+  let previous=[];
+  try{previous=JSON.parse(localStorage.getItem('stemWarehouseLastPoints')||'[]');}catch(e){}
+  const chosen=[];
+  tasks.forEach((t,i)=>{
+    let found=null,alternative=null;
+    for(let attempt=0;attempt<48;attempt++){
+      const candidate=findSolution(t,randomSeed()+attempt*7919);
+      if(!candidate)continue;
+      alternative=candidate;
+      const signature=JSON.stringify([candidate.start,candidate.destination]);
+      if(signature!==previous[i]&&!chosen.includes(signature)){
+        found=candidate;chosen.push(signature);break;
+      }
+    }
+    if(!found)found=alternative;
+    if(!found)throw Error('Не знайдено прохідного маршруту для дослідження '+(i+1));
+    Object.assign(t,found);
+    if(chosen.length<=i)chosen.push(JSON.stringify([found.start,found.destination]));
+  });
+  try{localStorage.setItem('stemWarehouseLastPoints',JSON.stringify(chosen));}catch(e){}
+}
+prepareTasks();
+
+// Найкоротший геометрично допустимий маршрут для ОБРАНОЇ техніки.
+// Пошук у станах (клітинка, орієнтація), поворот лише в безпечній зоні.
+function optimalRoute(m,c,start,finish){
+ const size=W*H, valid=[new Uint8Array(size),new Uint8Array(size)], turn=new Uint8Array(size);
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){let id=y*W+x,p=[x,y];if(walls.has(key(p)))continue;valid[0][id]=!footprintAt(p,m,c,'x');valid[1][id]=!footprintAt(p,m,c,'y');turn[id]=!footprintAt(p,m,c,'x',true)}
+ // BFS: кожен перехід — одна клітинка; поворот перевіряється перед переходом.
+ const dist=new Int32Array(size*2).fill(-1),parent=new Int32Array(size*2).fill(-1),q=[];
+ const si=start[1]*W+start[0],fi=finish[1]*W+finish[0];
+ for(let a=0;a<2;a++)if(valid[a][si]){dist[si*2+a]=0;q.push(si*2+a)}
+ for(let h=0;h<q.length;h++){let st=q[h],id=st>>1,a=st&1,x=id%W,y=(id/W)|0;
+ if(id===fi){let pts=[];for(let k=st;k>=0;k=parent[k]){let z=k>>1;pts.push([z%W,(z/W)|0])}return pts.reverse()}
+ for(let na=0;na<2;na++){if(na!==a&&!turn[id])continue;for(let d of [-1,1]){let nx=x+(na===0?d:0),ny=y+(na===1?d:0);if(nx<0||nx>=W||ny<0||ny>=H)continue;let ni=ny*W+nx,ns=ni*2+na;if(dist[ns]>=0||!valid[na][ni])continue;dist[ns]=dist[st]+1;parent[ns]=st;q.push(ns)}}
+ }return null;
+}
+function shortestValidDistance(m,c,start,finish){let p=optimalRoute(m,c,start,finish);return p?(p.length-1)*METERS_PER_CELL:null}
+let shownOptimal=null;
+function hideOptimal(){shownOptimal=null;$('optimal').textContent='Показати оптимальний маршрут';$('optimalInfo').textContent='';}
+function toggleOptimal(){if(shownOptimal){hideOptimal();draw();return}let t=tasks[current],m=machine()||taskMachine(t);if(!m||t.mass>m.cap||t.width>m.maxW||t.length>m.maxL||t.height>m.maxH||t.lift>m.lift){$('optimalInfo').textContent='Обрана техніка не відповідає умовам завдання.';return}let p=optimalRoute(m,t,t.start,t.destination);if(!p){$('optimalInfo').textContent='Для цієї техніки безпечний маршрут не знайдено.';return}shownOptimal=p;$('optimal').textContent='Приховати оптимальний маршрут';$('optimalInfo').textContent='Оптимальний маршрут: '+((p.length-1)*METERS_PER_CELL).toFixed(1)+' м · '+m.name;draw()}
+function routeEfficiency(m,c,t){
+ const actual=(path.length-1)*METERS_PER_CELL;
+ const optimal=shortestValidDistance(m,c,t.start,t.destination);
+ if(optimal===null||optimal<=0)return {actual,optimal:null,bonus:0,ratio:null};
+ const ratio=actual/optimal;
+ // До 10% перевищення — 1 бал, до 25% — 0,5, інакше — 0.
+ return {actual,optimal,ratio,bonus:ratio<=1.10+1e-8?1:ratio<=1.25+1e-8?.5:0};
+}
+function footprintMessage(error){
+ if(error.type==='edge')return 'Габаритний контур виходить за межі складу. Відсуньте маршрут від краю.';
+ if(error.type==='shelf')return 'Навантажувач із вантажем зачіпає стелаж, хоча центральна лінія маршруту вільна. Оберіть ширший прохід або інший поворот.';
+ return `Габарити навантажувача з вантажем потрапляють під балку ${error.limit.toFixed(1)} м, висоти недостатньо.`;
+}
+function svgNode(tag,attrs,text){let n=document.createElementNS(NS,tag);for(const [k,v]of Object.entries(attrs))n.setAttribute(k,v);if(text!==undefined)n.textContent=text;return n}
+function status(t,kind=''){let e=$('message');e.className='message '+kind;e.textContent=t}
+function draw(){let svg=$('map');svg.replaceChildren();let frag=document.createDocumentFragment();
+for(let y=0;y<H;y++)for(let x=0;x<W;x++){let p=[x,y],wall=walls.has(key(p)),bh=beams.get(key(p)),aw=aisle(x,y);let rect=svgNode('rect',{x:x*S+.5,y:y*S+.5,width:S-1,height:S-1,rx:1,fill:wall?'#718396':bh?'#b48be6':'#e3f1fc',stroke:'#555b63','stroke-width':.85,class:'tile'});rect.addEventListener('click',()=>tap(p));frag.append(rect)}svg.append(frag);
+// Балки показані контрастною лінією та окремим числовим підписом.
+for(const b of beamDefs){let x=(b.x*4+4)*S,y=(b.y*4+4)*S;svg.append(svgNode('rect',{x:x+2,y:y+2,width:4*S-4,height:4*S-4,fill:'none',stroke:'#7834ba','stroke-width':3,'pointer-events':'none'}));svg.append(svgNode('rect',{x:x+3,y:y+20,width:4*S-6,height:25,rx:5,fill:'#67339b','pointer-events':'none'}));svg.append(svgNode('text',{x:x+2*S,y:y+37,'text-anchor':'middle','font-size':15,'font-weight':800,fill:'white','pointer-events':'none'},b.h.toFixed(1)+' м'))}
+if(path.length>1)svg.append(svgNode('polyline',{points:path.map(p=>`${p[0]*S+S/2},${p[1]*S+S/2}`).join(' '),fill:'none',stroke:'#169b4b','stroke-width':7,'stroke-linecap':'round','stroke-linejoin':'round','pointer-events':'none'}));
+if(shownOptimal)svg.append(svgNode('polyline',{points:shownOptimal.map(p=>`${p[0]*S+S/2},${p[1]*S+S/2}`).join(' '),fill:'none',stroke:'#e66a00','stroke-width':5,'stroke-dasharray':'10 7','stroke-linecap':'round','pointer-events':'none'}));
+for(const [p,color,t]of [[tasks[current].start,'#ffe34f','СТАРТ'],[destination,'#12d9d2','ФІНІШ']]){svg.append(svgNode('circle',{cx:p[0]*S+S/2,cy:p[1]*S+S/2,r:25,fill:color,stroke:'#123e58','stroke-width':4,'pointer-events':'none'}));svg.append(svgNode('text',{x:p[0]*S+S/2,y:p[1]*S+S/2+4,'text-anchor':'middle','font-size':11,'font-weight':800,fill:'#15354a','pointer-events':'none'},t))}
+
+ if(path.length){let p=path.at(-1);svg.append(svgNode('circle',{cx:p[0]*S+S/2,cy:p[1]*S+S/2,r:5,fill:'#087a35',stroke:'white','stroke-width':1.5,'pointer-events':'none'}))}
+let turns=0;for(let i=2;i<path.length;i++)if(path[i][0]-path[i-1][0]!==path[i-1][0]-path[i-2][0]||path[i][1]-path[i-1][1]!==path[i-1][1]-path[i-2][1])turns++;
+$('distance').textContent=Math.max(0,path.length-1)*.5+' м';$('turns').textContent=turns;$('minWidth').textContent=machine()?Math.max(machine().w,cargo().width).toFixed(2)+' м':'—'}
+function segment(a,b){
+ if(a[0]!==b[0]&&a[1]!==b[1])return null;
+ let dx=Math.sign(b[0]-a[0]),dy=Math.sign(b[1]-a[1]);
+ let steps=Math.abs(b[0]-a[0])+Math.abs(b[1]-a[1]);
+ return Array.from({length:steps},(_,i)=>[a[0]+dx*(i+1),a[1]+dy*(i+1)]);
+}
+function undoSegment(){if(waypoints.length<=1){path=[];waypoints=[];return}waypoints.pop();let a=waypoints[0];path=[a];for(let i=1;i<waypoints.length;i++)path.push(...segment(waypoints[i-1],waypoints[i]));}
+function tap(p){
+ if(done[current]){status('Дослідження вже виконано.');return}
+
+ if(walls.has(key(p))){status('Це стелаж. Виберіть іншу точку.');return}
+ const last=waypoints.at(-1);
+ if(!last){
+   if(!same(p,tasks[current].start)){status('Почніть із жовтої точки «СТАРТ».');return}
+   waypoints=[p];path=[p];
+ }else{
+   if(same(p,last))return;
+   if(waypoints.length>1&&same(p,waypoints.at(-2))){undoSegment();draw();status('Останній відрізок скасовано.');return}
+   let cells=segment(last,p);
+   if(!cells){status('Точки повинні бути в одному рядку або стовпчику. Для повороту виберіть проміжну точку.');return}
+   if(cells.some(q=>walls.has(key(q)))){status('Прямий відрізок перетинає стелаж. Виберіть іншу точку або зробіть поворот.');return}
+   if(cells.some(q=>path.some(z=>same(q,z)))){status('Маршрут перетинає вже пройдений шлях. Скасуйте відрізок або оберіть іншу точку.');return}
+   path.push(...cells);waypoints.push(p);
+ }
+ draw();
+ if(same(path.at(-1),destination))status('Фініш досягнуто! Натисніть «Завершити доставку».','good');
+ else status('Відрізок додано. Виберіть наступну точку в тому самому рядку або стовпчику.');
+}
+function machineInfo(){let m=machine();if(!m){$('machineInfo').textContent='Порівняйте масу й габарити вантажу з характеристиками техніки та оберіть відповідний варіант.';return}$('machineInfo').textContent=`Вантажопідйомність: ${m.cap} кг; підйом до ${m.lift} м; допустимі габарити: ${m.maxW} × ${m.maxL} × ${m.maxH} м; висота платформи ${m.base} м. Під балкою враховується висота вантажу разом із платформою.`}
+function load(i){hideOptimal();current=i;path=[];waypoints=[];let t=tasks[i];destination=[...t.destination];for(let k of ['mass','width','length','height','lift'])$(k).value=t[k];$('task').innerHTML=`<b>Дослідження ${i+1} з 4</b><p>${t.kind==='inner'?'Старт розташований між стелажами всередині складу.':t.kind==='innerFinish'?'Фініш розташований у вільному проході між стелажами всередині складу.':'Програма щоразу визначає нові старт і фініш.'} Самостійно оберіть навантажувач за масою, габаритами вантажу та висотою підйому. Будуйте маршрут прямими відрізками між точками одного рядка або стовпчика. Враховуйте повні габарити навантажувача з вантажем, запас 0,1 м з кожного боку та простір для повороту: лінія, що проходить поряд зі стелажем, може бути непридатною.</p><b>Вантаж:</b> ${t.mass} кг, ${t.width} × ${t.length} × ${t.height} м; підйом ${t.lift} м.`;$('machine').value='';machineInfo();status(done[i]?'Дослідження вже зараховано.':'Почніть із жовтого старту. Далі обирайте точки для прямих відрізків. Фініш — зелений. Балки позначено фіолетовим. Для цього завдання існує прохідний маршрут.');refresh();draw()}
+function refresh(){$('fails').textContent=attempts[current];$('points').textContent=Math.max(0,3-attempts[current]*.5).toFixed(1).replace('.',',');$('total').textContent=earned.reduce((a,b)=>a+b,0).toFixed(1).replace('.',',')+' / 12';$('journal').replaceChildren();done.forEach((ok,i)=>{let d=document.createElement('div');d.className='item';let title=document.createElement('b');title.textContent='Дослідження '+(i+1);let p=document.createElement('p');p.textContent='Невдалі перевірки: '+attempts[i]+' · '+(ok?'✓ '+earned[i].toFixed(1).replace('.',',')+' бала':'не завершено');let b=document.createElement('button');b.className='secondary';b.textContent='Відкрити';b.onclick=()=>load(i);d.append(title,p,b);$('journal').append(d)})}
+function submit(){if(done[current]){status('Дослідження вже зараховано.');return}if(!machine()){attempts[current]++;refresh();status('❌ Ви не обрали навантажувач. Порівняйте характеристики та зробіть вибір. Штраф −0,5 бала.','bad');return}let m=machine(),c=cargo(),t=tasks[current],errors=[];if(Object.values(c).some(v=>!Number.isFinite(v)||v<=0))errors.push('Параметри вантажу мають бути додатними.');if(c.mass>m.cap)errors.push('Перевищено вантажопідйомність.');if(c.width>m.maxW||c.length>m.maxL||c.height>m.maxH)errors.push('Габарити перевищують можливості техніки.');if(c.lift>m.lift)errors.push('Недостатня висота підйому.');if(['mass','width','length','height','lift'].some(k=>Math.abs(c[k]-t[k])>.001))errors.push('Відновіть початкові характеристики вантажу.');if(!same(path[0],t.start)||!same(path.at(-1),destination))errors.push('Маршрут не доведено від старту до фінішу.');let footprintError=routeFootprintError(m,c);if(footprintError)errors.push(footprintMessage(footprintError));let low=path.filter(p=>beams.has(key(p))&&c.height+m.base>beams.get(key(p))+1e-8);if(low.length){let limit=Math.min(...low.map(p=>beams.get(key(p))));errors.push(`Занизька балка (${limit.toFixed(1)} м). Висота вантажу з платформою: ${(c.height+m.base).toFixed(2)} м.`)}if(errors.length){attempts[current]++;refresh();status('❌ '+errors.join(' ')+' Штраф −0,5 бала.','bad');return}const eff=routeEfficiency(m,c,t);done[current]=true;earned[current]=Math.max(0,2+eff.bonus-attempts[current]*.5);refresh();status(`✅ Доставлено! Ваш маршрут: ${eff.actual.toFixed(1)} м. ${eff.optimal===null?'Еталонний маршрут не знайдено.':`Найкоротший безпечний: ${eff.optimal.toFixed(1)} м; перевищення ${((eff.ratio-1)*100).toFixed(1)}%; за раціональність +${eff.bonus.toFixed(1)} бала.`} Підсумок: ${earned[current].toFixed(1).replace('.',',')} з 3 балів (штрафи враховано).`,'good')}
+$('optimal').onclick=toggleOptimal;$('route').onclick=()=>status('Режим прокладання активний: натискайте точки в одному рядку або стовпчику; програма з’єднає їх прямими відрізками.');$('machine').onchange=()=>{hideOptimal();machineInfo();draw()};$('submit').onclick=submit;$('next').onclick=()=>load((current+1)%4);$('undo').onclick=()=>{if(done[current])return;undoSegment();draw();status('Останній відрізок скасовано без штрафу.')};$('reset').onclick=()=>{if(done[current])return;path=[];waypoints=[];draw();status('Маршрут очищено без штрафу.')};$('grade').onclick=()=>{let n=done.filter(Boolean).length,sum=earned.reduce((a,b)=>a+b,0);$('result').textContent=`${n===4?'Підсумкова оцінка':'Поточний результат'}: ${sum.toFixed(1).replace('.',',')} із 12 балів. Виконано ${n} із 4 досліджень.`};$('clear').onclick=()=>{attempts=[0,0,0,0];done=[false,false,false,false];earned=[0,0,0,0];$('result').textContent='Результати очищено. Старт і фініш визначено заново.';prepareTasks();load(0)};load(0)
+})();
+</script></body></html>
